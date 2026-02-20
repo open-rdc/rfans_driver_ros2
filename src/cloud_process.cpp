@@ -1,6 +1,7 @@
 #include "rclcpp/rclcpp.hpp"
 #include "sensor_msgs/msg/point_cloud2.hpp"
 #include "rfans_driver/ssFrameLib.hpp"
+#include <cstring>
 // #include "rfans_driver_msgs/msg/rfans_packet.hpp"
 
 const int SIZE_RFANS_DATA = sizeof(RFANS_XYZ_S);
@@ -21,7 +22,6 @@ public:
 private:
   void cloudCallback(const sensor_msgs::msg::PointCloud2::SharedPtr msg)
   {
-    
     msg_pub->header = msg->header;
     msg_pub->width = msg->width;
     msg_pub->height = msg->height;
@@ -32,7 +32,15 @@ private:
     msg_pub->row_step = msg_pub->data.size();
     for (size_t i = 0; i < msg_pub->width; i++)
     {
-      memcpy(&msg_pub->data[i * msg_pub->point_step], &msg->data[i * SIZE_RFANS_DATA], msg_pub->point_step);
+      RFANS_XYZ_S src_point;
+      std::memcpy(&src_point, &msg->data[i * SIZE_RFANS_DATA], sizeof(RFANS_XYZ_S));
+
+      const size_t base = i * msg_pub->point_step;
+      std::memcpy(&msg_pub->data[base + 0], &src_point.x, sizeof(float));
+      std::memcpy(&msg_pub->data[base + 4], &src_point.y, sizeof(float));
+      std::memcpy(&msg_pub->data[base + 8], &src_point.z, sizeof(float));
+      std::memcpy(&msg_pub->data[base + 12], &src_point.intent, sizeof(float));
+      std::memcpy(&msg_pub->data[base + 16], &src_point.timeflag, sizeof(float));
     }
     pub->publish(*msg_pub);
   }
@@ -73,8 +81,8 @@ private:
           tmpOffset += 4;
           break;
         case 4:
-          initCloud->fields[i].name = "ring";
-          initCloud->fields[i].datatype = sensor_msgs::msg::PointField::INT32;
+          initCloud->fields[i].name = "time";
+          initCloud->fields[i].datatype = sensor_msgs::msg::PointField::FLOAT32;
           tmpOffset += 4;
           break;
       }

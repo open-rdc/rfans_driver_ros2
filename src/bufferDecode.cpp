@@ -1521,7 +1521,7 @@ void SSBufferDec::InitPointcloud2(sensor_msgs::msg::PointCloud2 &initCloud, std:
     initCloud.data.resize( DataSize); //point data
 
     initCloud.is_bigendian = false ;//false;      //stream foramt
-    initCloud.fields.resize(8);          //line format
+    initCloud.fields.resize(9);          //line format
     initCloud.is_dense = false;
 
     int tmpOffset = 0 ;
@@ -1557,11 +1557,15 @@ void SSBufferDec::InitPointcloud2(sensor_msgs::msg::PointCloud2 &initCloud, std:
             tmpOffset += 4;
             break;
         case 6:
+            initCloud.fields[i].name = "time" ;
+            initCloud.fields[i].datatype = 7u;
+            break;
+        case 7:
             initCloud.fields[i].name = "hangle" ;
             initCloud.fields[i].datatype = 7u;
             tmpOffset += 4;
             break;
-        case 7:
+        case 8:
             initCloud.fields[i].name = "mirrorid" ;
             initCloud.fields[i].datatype = 2u;
             tmpOffset += 1;
