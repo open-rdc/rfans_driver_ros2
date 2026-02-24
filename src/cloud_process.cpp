@@ -2,6 +2,7 @@
 #include "sensor_msgs/msg/point_cloud2.hpp"
 #include "rfans_driver/ssFrameLib.hpp"
 #include <cstring>
+#include <limits>
 // #include "rfans_driver_msgs/msg/rfans_packet.hpp"
 
 const int SIZE_RFANS_DATA = sizeof(RFANS_XYZ_S);
@@ -26,11 +27,26 @@ private:
     msg_pub->width = msg->width;
     msg_pub->height = msg->height;
 
-    msg_pub->point_step = 20;
-    int data_size = msg_pub->width * msg_pub->point_step;
+    msg_pub->point_step = 24;
+    const size_t point_count = static_cast<size_t>(msg_pub->width) * static_cast<size_t>(msg_pub->height);
+    const size_t data_size = point_count * msg_pub->point_step;
     msg_pub->data.resize(data_size);
-    msg_pub->row_step = msg_pub->data.size();
-    for (size_t i = 0; i < msg_pub->width; i++)
+    msg_pub->row_step = msg_pub->point_step * msg_pub->width;
+
+    float max_timeflag = -std::numeric_limits<float>::infinity();
+    for (size_t i = 0; i < point_count; i++)
+    {
+      RFANS_XYZ_S src_point;
+      std::memcpy(&src_point, &msg->data[i * SIZE_RFANS_DATA], sizeof(RFANS_XYZ_S));
+      if (src_point.timeflag > max_timeflag) {
+        max_timeflag = src_point.timeflag;
+      }
+    }
+
+    const double header_stamp = static_cast<double>(msg->header.stamp.sec) +
+      static_cast<double>(msg->header.stamp.nanosec) * 1e-9;
+
+    for (size_t i = 0; i < point_count; i++)
     {
       RFANS_XYZ_S src_point;
       std::memcpy(&src_point, &msg->data[i * SIZE_RFANS_DATA], sizeof(RFANS_XYZ_S));
@@ -40,7 +56,8 @@ private:
       std::memcpy(&msg_pub->data[base + 4], &src_point.y, sizeof(float));
       std::memcpy(&msg_pub->data[base + 8], &src_point.z, sizeof(float));
       std::memcpy(&msg_pub->data[base + 12], &src_point.intent, sizeof(float));
-      std::memcpy(&msg_pub->data[base + 16], &src_point.timeflag, sizeof(float));
+      const double timestamp = header_stamp - static_cast<double>(max_timeflag - src_point.timeflag) * 1e-6;
+      std::memcpy(&msg_pub->data[base + 16], &timestamp, sizeof(double));
     }
     pub->publish(*msg_pub);
   }
@@ -81,8 +98,8 @@ private:
           tmpOffset += 4;
           break;
         case 4:
-          initCloud->fields[i].name = "time";
-          initCloud->fields[i].datatype = sensor_msgs::msg::PointField::FLOAT32;
+          initCloud->fields[i].name = "timestamp";
+          initCloud->fields[i].datatype = sensor_msgs::msg::PointField::FLOAT64;
           tmpOffset += 4;
           break;
       }
@@ -90,7 +107,7 @@ private:
       initCloud->fields[i].count = 1;
     }
     initCloud->height = 1;
-    initCloud->point_step = 20;
+    initCloud->point_step = 24;
     initCloud->row_step = DataSize;
     initCloud->width = 0;
   }
