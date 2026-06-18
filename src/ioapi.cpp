@@ -64,7 +64,7 @@ int IOAPI::revPacket(rfans_driver_msgs::msg::RfansPacket &pkt)
     if(rtn >0 ) {
       m_bufferPro->moveWriteIndex(rtn) ;
       // if(readCount == 31) pkt.stamp = ros::Time::ow();
-      rclcpp::Time time_stamp = rclcpp::Clock(RCL_ROS_TIME).now();
+      rclcpp::Time time_stamp = rclcpp::Clock(RCL_SYSTEM_TIME).now();
       // if(readCount == 31) pkt.stamp = time_stamp.nanoseconds();
       if(readCount == 31) pkt.stamp = time_stamp;
     } else if(rtn < 0 ) break;
@@ -454,7 +454,7 @@ int SSFileAPI::printf(char *msgStr, int size)
               pkt.data.resize(packet_size_pcap);
               memcpy(&pkt.data[0], pkt_data+42, packet_size_pcap);
               // rclcpp::Clock ros_clock(rcl_clock_type_t RCL_ROS_TIME);
-               rclcpp::Time time_stamp = rclcpp::Clock(RCL_ROS_TIME).now();
+               rclcpp::Time time_stamp = rclcpp::Clock(RCL_SYSTEM_TIME).now();
               //  pkt.stamp = time_stamp.nanoseconds(); // time_offset not considered here, as no synchronization required
                pkt.stamp = time_stamp; // time_offset not considered here, as no synchronization required
               //  pkt->stamp = ros::Time::now(); // time_offset not considered here, as no synchronization required

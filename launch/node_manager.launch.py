@@ -5,7 +5,6 @@ def generate_launch_description():
     namespace = launch.substitutions.LaunchConfiguration('namespace', default='rfans')
     output = launch.substitutions.LaunchConfiguration('output', default='screen')
     respawn = launch.substitutions.LaunchConfiguration('respawn', default='true')
-    use_sim_time = launch.substitutions.LaunchConfiguration('use_sim_time', default='false')
     revise_angle_128 = launch.substitutions.LaunchConfiguration('revise_angle_128', default='0.027721,0.002361,-0.043092,-0.023711,0.003442,-0.046271,-0.018255,0.036872,-0.048702,-0.025516,0.002106,-0.040973,-0.019308,0.001663,-0.045102,-0.015489,0.001148,-0.047884,-0.018850,0.016742,-0.044528,-0.033280,0.001597,-0.039345,1,1.8,1,1.8,0.15,0.15,')
     revise_angle_32 = launch.substitutions.LaunchConfiguration('revise_angle_32', default='0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,45,0,0,0,0.1,0,')
     read_fast = launch.substitutions.LaunchConfiguration('read_fast', default='false')
@@ -22,7 +21,6 @@ def generate_launch_description():
         #],
         parameters=[
             {'model':'R-Fans-16'},
-            {'use_sim_time': use_sim_time},
             #publish paket name /rfans_driver/ + advertise_name
             #{'advertise_name': 'surestar_packets'},
             {'control_name': 'surestar_control'},
@@ -53,7 +51,6 @@ def generate_launch_description():
             #subscribe topic name
             #{'subscribe_name': 'surestar_packets'},
             {'frame_id': 'surestar'},
-            {'use_sim_time': use_sim_time},
             {'use_gps': False},
             {'revise_angle_128': revise_angle_128},
             {'revise_angle_32': revise_angle_32},
@@ -75,9 +72,6 @@ def generate_launch_description():
             ('rfans_points', 'surestar_points')
             #subsclibe pointcloud2
             # ('/rfans_driver/rfans_points', '/rfans_points')
-        ],
-        parameters=[
-            {'use_sim_time': use_sim_time},
         ]
     )
 
@@ -88,9 +82,6 @@ def generate_launch_description():
         remappings=[
             ('cloud_in', 'surestar_points'),
             ('scan', 'surestar_scan'),
-        ],
-        parameters=[
-            {'use_sim_time': use_sim_time},
         ]
     )
 
@@ -98,7 +89,6 @@ def generate_launch_description():
         launch.actions.DeclareLaunchArgument('namespace', default_value=namespace),
         launch.actions.DeclareLaunchArgument('output', default_value=output),
         launch.actions.DeclareLaunchArgument('respawn', default_value=respawn),
-        launch.actions.DeclareLaunchArgument('use_sim_time', default_value=use_sim_time),
         launch.actions.DeclareLaunchArgument('revise_angle_128', default_value=revise_angle_128),
         launch.actions.DeclareLaunchArgument('revise_angle_32', default_value=revise_angle_32),
         launch.actions.DeclareLaunchArgument('read_fast', default_value=read_fast),

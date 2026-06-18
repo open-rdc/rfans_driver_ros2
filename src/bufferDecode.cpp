@@ -246,7 +246,7 @@ inline int checkFrame_sum(unsigned char flag,float mtAngle,int mtlaserId,sensor_
             // outCloud.header.stamp = rosTime;
         }
         else{
-            rclcpp::Time current_stamp = rclcpp::Clock(RCL_ROS_TIME).now();
+            rclcpp::Time current_stamp = rclcpp::Clock(RCL_SYSTEM_TIME).now();
             outCloud.header.stamp = current_stamp;
             // outCloud.header.stamp = ros::Time::now();
         }
@@ -311,7 +311,7 @@ inline int checkOneRound(float mtAngle,int mtlaserId,sensor_msgs::msg::PointClou
     }
     else
     {
-        rclcpp::Time current_stamp = rclcpp::Clock(RCL_ROS_TIME).now();
+        rclcpp::Time current_stamp = rclcpp::Clock(RCL_SYSTEM_TIME).now();
         outCloud.header.stamp = current_stamp;
         // outCloud.header.stamp = ros::Time::now();
     }
