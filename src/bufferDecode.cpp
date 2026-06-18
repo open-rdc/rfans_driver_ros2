@@ -1437,6 +1437,10 @@ rclcpp::Publisher<sensor_msgs::msg::PointCloud2>::SharedPtr &rosOut, DEVICE_TYPE
     PACKET_USER_SIMPLE_S* tmpFrameUSERSimple;
     unsigned short* flag;
     float firstPointAngle = 0.0;
+    auto publish_cloud = [&]() {
+        outCloud.header.stamp = inPack->stamp;
+        rosOut->publish(outCloud);
+    };
 
     if(UDP_PACKET_SIZE_DATA_LEVEL_ORI == inPack->udpsize)
     {
@@ -1449,7 +1453,7 @@ rclcpp::Publisher<sensor_msgs::msg::PointCloud2>::SharedPtr &rosOut, DEVICE_TYPE
                 if(processPacketOri(tmpFrameORI,outCloud))
                 {
 
-                    rosOut->publish(outCloud);
+                    publish_cloud();
                     SSBufferDec::ResetPointCloud2(outCloud);
                 }
 
@@ -1474,7 +1478,7 @@ rclcpp::Publisher<sensor_msgs::msg::PointCloud2>::SharedPtr &rosOut, DEVICE_TYPE
                 tmpFrameUSER =(PACKET_USER_S*)(&inPack->data[0]+i*inPack->udpsize);
                 if(processPacketUser(tmpFrameUSER,outCloud))
                 {
-                    rosOut->publish(outCloud);
+                    publish_cloud();
                     SSBufferDec::ResetPointCloud2(outCloud);
                 }
             }
@@ -1485,7 +1489,7 @@ rclcpp::Publisher<sensor_msgs::msg::PointCloud2>::SharedPtr &rosOut, DEVICE_TYPE
                 if(processPacketUserSimple(tmpFrameUSERSimple,outCloud))
                 {
                     // RCLCPP_INFO(rclcpp::get_logger("calculation_node"),"outcloud:%d",outCloud.width);
-                    rosOut->publish(outCloud);
+                    publish_cloud();
                     SSBufferDec::ResetPointCloud2(outCloud);
                 }
                 // RCLCPP_INFO(rclcpp::get_logger("calculation_node"),"dedede");
@@ -1506,7 +1510,7 @@ rclcpp::Publisher<sensor_msgs::msg::PointCloud2>::SharedPtr &rosOut, DEVICE_TYPE
                 }
                 lastGpsTimestamp = tmpFrameV6->gpsTimestamp;
                 if( processFrameV6G(tmpFrameV6,outCloud) ) {
-                    rosOut->publish(outCloud);
+                    publish_cloud();
                     SSBufferDec::ResetPointCloud2(outCloud);
                 }
             }     
