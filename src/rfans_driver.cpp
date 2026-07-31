@@ -428,7 +428,9 @@ int main(int argc, char** argv)
     while (rclcpp::ok())
     {
         node->spinOnce();
-        rclcpp::spin_some(node);
+        if (rclcpp::ok()) {
+            rclcpp::spin_some(node);
+        }
     }
     rclcpp::shutdown();
     return 0;
