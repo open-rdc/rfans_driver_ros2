@@ -47,7 +47,9 @@ class RfansDriverNode : public rclcpp::Node
 {
 public:
     RfansDriverNode()
-        : Node("rfans_driver_node")
+        : Node("rfans_driver_node"),
+          input_(nullptr),
+          m_devapi(nullptr)
     {
         setupNodeParams();
         // server_ = this->create_service<rfans_driver_msgs::srv::RfansCommand>("rfans_driver/" + config_.command_path, &CommandHandle);
