@@ -22,7 +22,6 @@ namespace rfans_driver
 static const int POLL_TIMEOUT = 1000; // one second (in msec)
 static const size_t packet_size = sizeof(rfans_driver_msgs::msg::RfansPacket().data);
 static const size_t packet_count = packet_size/ sizeof(SCDRFANS_BLOCK_S );
-extern size_t packet_size_pcap;
 
 ////////////////////////////////////////////////////////////////////////
 // base class implementation
@@ -372,10 +371,13 @@ int SSFileAPI::printf(char *msgStr, int size)
                          std::string device_ip,bool read_once,
                          bool read_fast, double repeat_delay):
        private_nh_(private_nh),
-       port_(port),
        packet_rate_(packet_rate),
+       port_(port),
+       devip_str_(device_ip),
        filename_(filename),
-       devip_str_(device_ip)
+       read_once_(read_once),
+       read_fast_(read_fast),
+       repeat_delay_(repeat_delay)
      {
        pcap_ = NULL;
        empty_ = true;
@@ -389,9 +391,9 @@ int SSFileAPI::printf(char *msgStr, int size)
       private_nh->declare_parameter("read_fast", false);
       private_nh->declare_parameter("repeat_delay", 0.0);
 
-      private_nh->get_parameter("read_once", read_once);
-      private_nh->get_parameter("read_fast", read_fast);
-      private_nh->get_parameter("repeat_delay", repeat_delay);
+      private_nh->get_parameter("read_once", read_once_);
+      private_nh->get_parameter("read_fast", read_fast_);
+      private_nh->get_parameter("repeat_delay", repeat_delay_);
        if (read_once_)
         //  ROS_INFO("Read input file only once.");
          RCLCPP_INFO(private_nh->get_logger(),"Read input file only once.");
@@ -427,14 +429,20 @@ int SSFileAPI::printf(char *msgStr, int size)
      /** destructor */
      InputPCAP::~InputPCAP(void)
      {
-       pcap_close(pcap_);
+       if (pcap_ != NULL) {
+         pcap_close(pcap_);
+       }
      }
 
      /** @brief Get one R-Fans packet. */
-     int InputPCAP::getPacket(rfans_driver_msgs::msg::Packet pkt)
+     int InputPCAP::getPacket(rfans_driver_msgs::msg::Packet &pkt)
      {
        struct pcap_pkthdr *header;
        const u_char *pkt_data;
+
+       if (pcap_ == NULL) {
+         return -1;
+       }
 
        while (true)
          {
@@ -450,9 +458,16 @@ int SSFileAPI::printf(char *msgStr, int size)
                // Keep the reader from blowing through the file.
                if (read_fast_ == false)
                  packet_rate_.sleep();
-              packet_size_pcap = header->caplen - 42;
-              pkt.data.resize(packet_size_pcap);
-              memcpy(&pkt.data[0], pkt_data+42, packet_size_pcap);
+              static const size_t packet_header_size = 42;
+              if (header->caplen <= packet_header_size) {
+                RCLCPP_WARN(private_nh_->get_logger(),
+                            "Skipping truncated PCAP packet (%u bytes).",
+                            header->caplen);
+                continue;
+              }
+              const size_t payload_size = header->caplen - packet_header_size;
+              pkt.data.resize(payload_size);
+              memcpy(pkt.data.data(), pkt_data + packet_header_size, payload_size);
               // rclcpp::Clock ros_clock(rcl_clock_type_t RCL_ROS_TIME);
                rclcpp::Time time_stamp = rclcpp::Clock(RCL_SYSTEM_TIME).now();
               //  pkt.stamp = time_stamp.nanoseconds(); // time_offset not considered here, as no synchronization required

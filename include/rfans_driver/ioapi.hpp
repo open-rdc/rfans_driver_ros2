@@ -129,7 +129,7 @@ public:
               double repeat_delay=0.0);
     virtual ~InputPCAP();
 
-    virtual int getPacket(rfans_driver_msgs::msg::Packet pkt); // 名前空間を追加
+    virtual int getPacket(rfans_driver_msgs::msg::Packet &pkt); // 名前空間を追加
     void setDeviceIP( const std::string& ip );
 
 private:
