@@ -51,25 +51,17 @@ int IOAPI::HW_WRREG(int flag, int regAddress, unsigned int regData) {
 
 int IOAPI::revPacket(rfans_driver_msgs::msg::RfansPacket &pkt)
 {
-  int rtn = 0 ;
-
-  int readCount = 32;
-
-//  if(m_bufferPro->freeSize()<= UDP_PACKET_SIZE_V5A) return rtn ;
-  if(m_bufferPro->freeSize()<=UDP_PACKET_SIZE_DATA_LEVEL_ORI) return rtn;
-
-  while( readCount-- > 0 &&  m_bufferPro->freeSize() > upd_packet_size ) {
-    rtn = read(m_bufferPro->getWriteIndex(), upd_packet_size) ;
-    if(rtn >0 ) {
-      m_bufferPro->moveWriteIndex(rtn) ;
-      // if(readCount == 31) pkt.stamp = ros::Time::ow();
-      rclcpp::Time time_stamp = rclcpp::Clock(RCL_SYSTEM_TIME).now();
-      // if(readCount == 31) pkt.stamp = time_stamp.nanoseconds();
-      if(readCount == 31) pkt.stamp = time_stamp;
-    } else if(rtn < 0 ) break;
+  if (m_bufferPro->freeSize() <= static_cast<int>(upd_packet_size)) {
+    return 0;
   }
 
-  return rtn ;
+  const int received_size = read(m_bufferPro->getWriteIndex(), upd_packet_size);
+  if (received_size > 0) {
+    m_bufferPro->moveWriteIndex(received_size);
+    pkt.stamp = rclcpp::Clock(RCL_SYSTEM_TIME).now();
+  }
+
+  return received_size;
 }
 
 /** @brief Get packet. */

@@ -22,6 +22,7 @@ static std::vector<RFANS_XYZ_S> outXyzBlocks ;
 static sensor_msgs::msg::PointCloud2 outCloud ;
 
 static rclcpp::Publisher<sensor_msgs::msg::PointCloud2>::SharedPtr s_output;
+static const size_t RFANS_PACKET_QUEUE_SIZE = 1024;
 
 static int scanSpeed;
 extern int gs_pointsPerRound;
@@ -134,7 +135,8 @@ public:
     // s_sub_ = this->create_subscription<rfans_driver_msgs::msg::RfansPacket>("rfans_driver/rfans_packets",1,
     //         std::bind(&CalculationNode::RFansPacketReceived, this, std::placeholders::_1));
     // s_output_ =this->create_publisher<sensor_msgs::msg::PointCloud2>("rfans_driver/rfans_points",10);
-    s_sub_ = this->create_subscription<rfans_driver_msgs::msg::RfansPacket>(subscribe_path ,10,
+    s_sub_ = this->create_subscription<rfans_driver_msgs::msg::RfansPacket>(
+            subscribe_path, RFANS_PACKET_QUEUE_SIZE,
             std::bind(&CalculationNode::RFansPacketReceived, this, std::placeholders::_1));
     s_output_ =this->create_publisher<sensor_msgs::msg::PointCloud2>(advertise_path  ,10);
   }

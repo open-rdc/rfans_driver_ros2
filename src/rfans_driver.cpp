@@ -7,19 +7,16 @@
 #include <errno.h>
 #include <fcntl.h>
 #include <sys/file.h>
+#include <utility>
 
 #include "rclcpp/rclcpp.hpp"
 #include "rfans_driver/rfans_driver.hpp"
 #include "rfans_driver_msgs/srv/rfans_command.hpp"
 #include "rfans_driver_msgs/msg/rfans_packet.hpp"
-#include "rfans_driver_msgs/msg/rfans_scan.hpp"
 
 namespace rfans_driver {
 
-static const size_t packet_size = sizeof(rfans_driver_msgs::msg::RfansPacket().data);
-static const int RFANS_PACKET_NUM = 1024;
-size_t packet_size_pcap = 1206;
-
+static const size_t RFANS_PACKET_QUEUE_SIZE = 1024;
 static Rfans_Driver *s_this = NULL;
 
 /** @brief Rfans Command Handle */
@@ -55,8 +52,8 @@ public:
         // server_ = this->create_service<rfans_driver_msgs::srv::RfansCommand>("rfans_driver/" + config_.command_path, &CommandHandle);
 
         // driver init
-        // m_output = this->create_publisher<rfans_driver_msgs::msg::RfansPacket>("rfans_driver/" + config_.advertise_path, RFANS_PACKET_NUM);
-        m_output = this->create_publisher<rfans_driver_msgs::msg::RfansPacket>("rfans_driver/" + config_.advertise_path, 10);
+        m_output = this->create_publisher<rfans_driver_msgs::msg::RfansPacket>(
+            "rfans_driver/" + config_.advertise_path, RFANS_PACKET_QUEUE_SIZE);
         double packet_rate = calcReplayPacketRate();
         rclcpp::Node::SharedPtr nh = rclcpp::Node::make_shared("rfans_driver");
         if (!config_.simu_filepath.empty()) {
@@ -98,49 +95,36 @@ public:
 
     int spinOnceRealtime()
     {
-        int rtn = 0;
+        const int received_size = m_devapi->revPacket(tmpPacket);
+        if (received_size <= 0) {
+            return received_size;
+        }
 
-        m_devapi->revPacket(tmpPacket);
-
-        rtn = m_devapi->getPacket(tmpPacket);
-        if (rtn > 0) {
+        const int packet_ready = m_devapi->getPacket(tmpPacket);
+        if (packet_ready > 0) {
             m_output->publish(tmpPacket);
         }
         
-        return rtn;
+        return packet_ready;
     }
 
     bool spinOnceSimu()
     {
-    // rfans_driver_msgs::msg::RfansScan scan(new rfans_driver_msgs::msg::RfansScan);
-    rfans_driver_msgs::msg::RfansScan scan;
-    // auto scan = std::make_shared<rfans_driver_msgs::msg::RfansScan>();
-    rfans_driver_msgs::msg::RfansPacket pkt;
-    scan.packets.resize(32);
-    for (int i = 0; i < 32; i++) {
-        while (true) {
-            int rc = input_->getPacket(scan.packets[i]);
-            if(rc ==0)break;
-            if(rc <0) return false;
+        rfans_driver_msgs::msg::Packet input_packet;
+        const int result = input_->getPacket(input_packet);
+        if (result < 0) {
+            return false;
         }
-    }
+        if (input_packet.data.empty()) {
+            return true;
+        }
 
-    RCLCPP_INFO(this->get_logger(),"Publishing a full Rfans scan%s","");
-    scan.header.stamp = scan.packets.back().stamp;
-    scan.header.frame_id = "world";
-    pkt.data.resize(scan.packets.size()*packet_size_pcap);
-    for(int j=0; j<32; j++ )
-    {
-        memcpy(&pkt.data[j*packet_size_pcap],&(scan.packets[j].data[0]),packet_size_pcap);
-    }
-    pkt.stamp = scan.packets.back().stamp;
-    pkt.udpcount = scan.packets.size();
-    //pkt.udpSize = sizeof(rfans_driver::Packet().data);
-    pkt.udpsize = packet_size_pcap;
-    m_output->publish(pkt);
-    memset(&pkt,0,sizeof(pkt));
-    // return true;
-
+        rfans_driver_msgs::msg::RfansPacket output_packet;
+        output_packet.stamp = input_packet.stamp;
+        output_packet.udpcount = 1;
+        output_packet.udpsize = input_packet.data.size();
+        output_packet.data = std::move(input_packet.data);
+        m_output->publish(output_packet);
         return true;
     }
 
