@@ -1416,7 +1416,7 @@ void SSBufferDec::reset()
 {
     //memset(&m_decBuf,0,sizeof(m_decBuf)) ;
     m_decBuf.bufSize = m_decBuf.wrHead = m_decBuf.rdTail = 0 ;
-    memset(&m_packet,0,sizeof(m_packet)) ;
+    m_packet = rfans_driver_msgs::msg::RfansPacket();
     m_status = eReady;
     s_preAngle =0 ;
     m_packetSize = 0;
