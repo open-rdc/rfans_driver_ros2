@@ -1,5 +1,6 @@
 #include "rclcpp/rclcpp.hpp"
 #include "sensor_msgs/msg/point_cloud2.hpp"
+#include "rfans_driver/cloud_timing.hpp"
 #include "rfans_driver/ssFrameLib.hpp"
 #include <cstring>
 #include <limits>
@@ -33,18 +34,30 @@ private:
     msg_pub->data.resize(data_size);
     msg_pub->row_step = msg_pub->point_step * msg_pub->width;
 
+    if (point_count == 0)
+    {
+      pub->publish(*msg_pub);
+      return;
+    }
+
+    float min_timeflag = std::numeric_limits<float>::infinity();
     float max_timeflag = -std::numeric_limits<float>::infinity();
     for (size_t i = 0; i < point_count; i++)
     {
       RFANS_XYZ_S src_point;
       std::memcpy(&src_point, &msg->data[i * SIZE_RFANS_DATA], sizeof(RFANS_XYZ_S));
+      if (src_point.timeflag < min_timeflag) {
+        min_timeflag = src_point.timeflag;
+      }
       if (src_point.timeflag > max_timeflag) {
         max_timeflag = src_point.timeflag;
       }
     }
 
-    const double header_stamp = static_cast<double>(msg->header.stamp.sec) +
-      static_cast<double>(msg->header.stamp.nanosec) * 1e-9;
+    const int64_t scan_end_time_ns = rclcpp::Time(msg->header.stamp).nanoseconds();
+    const int64_t scan_start_time_ns = rfans_driver::scan_start_time_ns(
+      scan_end_time_ns, min_timeflag, max_timeflag);
+    msg_pub->header.stamp = rclcpp::Time(scan_start_time_ns);
 
     for (size_t i = 0; i < point_count; i++)
     {
@@ -56,7 +69,8 @@ private:
       std::memcpy(&msg_pub->data[base + 4], &src_point.y, sizeof(float));
       std::memcpy(&msg_pub->data[base + 8], &src_point.z, sizeof(float));
       std::memcpy(&msg_pub->data[base + 12], &src_point.intent, sizeof(float));
-      const double timestamp = header_stamp - static_cast<double>(max_timeflag - src_point.timeflag) * 1e-6;
+      const double timestamp = rfans_driver::point_timestamp_seconds(
+        scan_start_time_ns, min_timeflag, src_point.timeflag);
       std::memcpy(&msg_pub->data[base + 16], &timestamp, sizeof(double));
     }
     pub->publish(*msg_pub);
