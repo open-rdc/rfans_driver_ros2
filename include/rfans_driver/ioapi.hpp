@@ -59,8 +59,8 @@ class IOSocketAPI : public IOAPI
 {
 public:
   IOSocketAPI( std::string ipstr = DEVICE_IP_STRING,
-               uint16_t devport   = DEVICE_PORT_NUMBER,
-               int16_t pcport     = PC_PORT_NUMBER);
+               uint16_t device_command_port = DEVICE_COMMAND_PORT_NUMBER,
+               uint16_t pc_data_port = PC_DATA_PORT_NUMBER);
   virtual ~IOSocketAPI();
   virtual int write(unsigned char *data, int size) ;
   virtual int read(unsigned char *data, int size) ;

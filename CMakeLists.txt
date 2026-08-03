@@ -60,6 +60,9 @@ if(BUILD_TESTING)
 
   ament_add_gtest(test_cloud_timing test/test_cloud_timing.cpp)
   target_include_directories(test_cloud_timing PRIVATE include)
+
+  ament_add_gtest(test_udp_command test/test_udp_command.cpp)
+  target_include_directories(test_udp_command PRIVATE include)
 endif()
 
 ament_auto_package(

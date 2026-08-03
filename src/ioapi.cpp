@@ -15,6 +15,7 @@
 #include <sys/file.h>
 #include "rfans_driver/ioapi.hpp"
 #include "rfans_driver/bufferDecode.hpp"
+#include "rfans_driver/udp_command.hpp"
 
 namespace rfans_driver
 {
@@ -79,7 +80,8 @@ int IOAPI::getPacket(rfans_driver_msgs::msg::RfansPacket &pkt) {
         //  *  @param private_nh ROS handle for calling node.
          *  @param port UDP port number
          */
-IOSocketAPI::IOSocketAPI(std::string ipstr, uint16_t devport, int16_t pcport)
+IOSocketAPI::IOSocketAPI(
+  std::string ipstr, uint16_t device_command_port, uint16_t pc_data_port)
 {
   m_sockfd = -1;
 //  ROS_INFO_STREAM("Opening UDP socket: " <<
@@ -96,12 +98,12 @@ IOSocketAPI::IOSocketAPI(std::string ipstr, uint16_t devport, int16_t pcport)
   sockaddr_in my_addr;
   memset(&my_addr, 0, sizeof(my_addr));
   my_addr.sin_family = AF_INET;
-  my_addr.sin_port = htons(pcport);
+  my_addr.sin_port = htons(pc_data_port);
   my_addr.sin_addr.s_addr = INADDR_ANY;
 
   memset(&m_devaddr, 0, sizeof(m_devaddr));
   m_devaddr.sin_family = AF_INET;
-  m_devaddr.sin_port = htons(devport);
+  m_devaddr.sin_port = htons(device_command_port);
   m_devaddr.sin_addr.s_addr = inet_addr(ipstr.c_str() );
 
   if (bind(m_sockfd, (sockaddr *)&my_addr, sizeof(sockaddr)) == -1) {
@@ -128,18 +130,12 @@ IOSocketAPI::~IOSocketAPI(void)
 int IOSocketAPI::write(unsigned char *data, int size)
 {
   int rtn = 0 ;
-  unsigned char tmpCmd[UDP_FRAME_MIN] ;
-  unsigned char *tmpBuf = data ;
+  std::array<unsigned char, UDP_FRAME_MIN> tmpCmd{};
+  unsigned char *tmpBuf = prepare_udp_command_buffer(data, size, tmpCmd);
   socklen_t sender_address_len = sizeof(m_devaddr);
   if(m_sockfd <= 0) return rtn ;
 
-  if (size < UDP_FRAME_MIN && size > 0) {
-    memcpy(tmpCmd, data, size);
-    tmpBuf = tmpCmd;
-    size = UDP_FRAME_MIN;
-  }
-
-  rtn = sendto(m_sockfd, data, size, 0, (sockaddr*)&m_devaddr, sender_address_len ) ;
+  rtn = sendto(m_sockfd, tmpBuf, size, 0, (sockaddr*)&m_devaddr, sender_address_len ) ;
   if (rtn < 0) {
     //perror("IOSocketAPI:write") ;
   }

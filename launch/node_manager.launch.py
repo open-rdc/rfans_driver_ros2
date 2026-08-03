@@ -26,6 +26,7 @@ def generate_launch_description():
             {'control_name': 'surestar_control'},
             {'device_ip': '192.168.0.3'},
             {'device_port': 2014},
+            {'command_port': 2015},
             {'rps': 10},
             {'pcap': ''},
             {'data_level': 3},

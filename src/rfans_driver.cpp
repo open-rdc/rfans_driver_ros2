@@ -61,7 +61,8 @@ public:
             // input_ = new rfans_driver::InputPCAP(this, config_.dataport, packet_rate, config_.simu_filepath, config_.device_ip,false,false,0.0);
             input_ = new rfans_driver::InputPCAP(nh, config_.dataport, packet_rate, config_.simu_filepath, config_.device_ip,false,false,0.0);
         } else {
-            m_devapi = new rfans_driver::IOSocketAPI(config_.device_ip, config_.dataport, config_.dataport);
+            m_devapi = new rfans_driver::IOSocketAPI(
+                config_.device_ip, config_.command_port, config_.dataport);
             configDeviceParams();
         }
 
@@ -263,6 +264,7 @@ private:
         this->declare_parameter<std::string>("control_name", "rfans_control");
         this->declare_parameter<std::string>("device_ip", "192.168.0.3");
         this->declare_parameter<int>("device_port", 2014);
+        this->declare_parameter<int>("command_port", 2015);
         this->declare_parameter<int>("rps", 10);
         this->declare_parameter<std::string>("pcap", "");
         this->declare_parameter<int>("data_level",3);
@@ -272,6 +274,7 @@ private:
         this->get_parameter("control_name", config_.command_path);
         this->get_parameter("device_ip", config_.device_ip);
         this->get_parameter("device_port", config_.dataport);
+        this->get_parameter("command_port", config_.command_port);
         this->get_parameter("rps", config_.scnSpeed);
         this->get_parameter("pcap", config_.simu_filepath);
         this->get_parameter("data_level",config_.data_level);
@@ -408,6 +411,7 @@ private:
         std::string device_name;
         std::string simu_filepath;
         int dataport;
+        int command_port;
         int scnSpeed;
         int data_level;
         bool dual_echo;

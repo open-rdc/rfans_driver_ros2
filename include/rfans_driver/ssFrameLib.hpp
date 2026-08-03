@@ -6,6 +6,7 @@
 
 #ifndef _FRAME_LIB_H_
 #define _FRAME_LIB_H_
+#include <cstddef>
 #include <iostream>
 #include <string>
 // #include "rfans_driver/msg/rfans_packet.hpp"
@@ -39,11 +40,11 @@ const static int ANGLE_SPEED_5HZ = 5;
 const static int ANGLE_SPEED_10HZ = 10;
 const static int ANGLE_SPEED_20HZ = 20;
 
-static unsigned short DEVICE_PORT_NUMBER = 2014;
-static unsigned short PC_PORT_NUMBER = 2014;
+static constexpr unsigned short DEVICE_COMMAND_PORT_NUMBER = 2015;
+static constexpr unsigned short PC_DATA_PORT_NUMBER = 2014;
 static std::string DEVICE_IP_STRING = "192.168.0.3";
 
-static unsigned short UDP_FRAME_MIN =(18);
+static constexpr std::size_t UDP_FRAME_MIN = 18;
 
 #define DEB_FRAME_WRITE (0xA5)  //write head sync
 #define DEB_FRAME_READ  (0x5a)  //read head sync
